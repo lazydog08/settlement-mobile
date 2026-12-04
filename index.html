@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>商务查款</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><h1>商务查款</h1></header>
+    <section id="unlock-panel" class="card">
+      <form id="unlock-form">
+        <label for="pin">访问密码</label>
+        <input id="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="输入 4 位密码" aria-describedby="error">
+        <button id="unlock-button" type="submit">查看</button>
+      </form>
+      <p id="error" class="error" role="alert"></p>
+    </section>
+    <section id="data-panel" hidden aria-labelledby="total-title">
+      <div class="total-card"><span id="total-title">明确未付款合计</span><p id="total" class="total"></p><p class="total-note">计入平台标为「未支付」「待付款」的款项</p></div>
+      <div class="list-heading"><h2>结算明细</h2><button id="lock-button" class="secondary" type="button">锁定</button></div>
+      <p id="summary" class="muted"></p><ul id="rows"></ul>
+    </section>
+  </main>
+</body>
+</html>
