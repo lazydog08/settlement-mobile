@@ -1,30 +1,422 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>商务查款</title>
-  <link rel="stylesheet" href="./style.css">
-  <script src="./app.js" defer></script>
-</head>
-<body>
-  <main>
-    <header><h1>商务查款</h1></header>
-    <section id="unlock-panel" class="card">
-      <form id="unlock-form">
-        <label for="pin">访问密码</label>
-        <input id="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="输入 4 位密码" aria-describedby="error">
-        <button id="unlock-button" type="submit">查看</button>
-      </form>
-      <p id="error" class="error" role="alert"></p>
-    </section>
-    <section id="data-panel" hidden aria-labelledby="total-title">
-      <div class="total-card"><span id="total-title">明确未付款合计</span><p id="total" class="total"></p><p class="total-note">计入平台标为「未支付」「待付款」的款项</p></div>
-      <div class="list-heading"><h2>结算明细</h2><button id="lock-button" class="secondary" type="button">锁定</button></div>
-      <p id="summary" class="muted"></p><ul id="rows"></ul>
-    </section>
-  </main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>商务工作台</title>
+    <link rel="stylesheet" href="./style.css?v=2" />
+    <script src="./app.js?v=2" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div><h1>商务工作台</h1></div>
+        <button id="lock-button" class="secondary" type="button" hidden>
+          锁定
+        </button>
+      </header>
+      <section id="unlock-panel" class="card unlock">
+        <form id="unlock-form">
+          <label for="pin">访问密码</label
+          ><input
+            id="pin"
+            type="password"
+            inputmode="numeric"
+            maxlength="4"
+            pattern="[0-9]{4}"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            placeholder="输入 4 位密码"
+            aria-describedby="error"
+          /><button id="unlock-button" type="submit">进入</button>
+        </form>
+        <p id="error" class="error" role="alert"></p>
+      </section>
+      <section id="data-panel" hidden aria-label="已解锁工作台">
+        <nav id="navigation" aria-label="商务功能">
+          <button type="button" data-view="home" aria-current="page">
+            总览</button
+          ><button type="button" data-view="quote">我的报价</button
+          ><button type="button" data-view="peers">报价天才</button
+          ><button type="button" data-view="inquiry">询单 / 跟单</button
+          ><button type="button" data-view="invoice">开票</button
+          ><button type="button" data-view="payment">回款</button
+          ><button type="button" data-view="annual">年度</button
+          ><button type="button" data-view="progress">需求进度</button>
+        </nav>
+        <section id="view-home" class="view">
+          <div class="hero">
+            <div>
+              <h2>我的平台报价</h2>
+              <p>查各档报价，按这次合作试算返点。</p>
+            </div>
+            <button type="button" data-view="quote">查看报价 →</button>
+          </div>
+          <div id="home-money" class="entry-grid"></div>
+          <div class="section-heading"><h2>工作入口</h2></div>
+          <div class="entry-grid">
+            <button class="entry" type="button" data-view="inquiry">
+              <strong>询单与跟单</strong
+              ><small>整理需求、交付约定和跟进信息 →</small></button
+            ><button class="entry" type="button" data-view="invoice">
+              <strong>AI 开票</strong
+              ><small>准备开票指令，查看办理能力 →</small></button
+            ><button class="entry" type="button" data-view="payment">
+              <strong>结算与回款</strong><small>查看平台原文与核实时间 →</small>
+            </button>
+          </div>
+        </section>
+        <section id="view-peers" class="view" hidden>
+          <div class="section-heading">
+            <div>
+              <h2>报价天才</h2>
+              <p class="muted">查同行报价，参考各档价格和历史观察。</p>
+            </div>
+            <a
+              class="secondary external-link"
+              href="https://peer-quote-reference-xiaohei.lazydog08.chatgpt.site/"
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerpolicy="no-referrer"
+              >打开原站 ↗</a
+            >
+          </div>
+          <div class="field-pair">
+            <div>
+              <label for="peer-platform">平台</label
+              ><select id="peer-platform">
+                <option value="all">全部平台</option>
+                <option value="bilibili">B 站</option>
+                <option value="douyin">抖音</option>
+                <option value="xiaohongshu">小红书</option>
+              </select>
+            </div>
+            <div>
+              <label for="peer-search">昵称 / 完整平台 ID</label
+              ><input
+                id="peer-search"
+                type="search"
+                autocomplete="off"
+                placeholder="输入昵称或完整 ID"
+              />
+            </div>
+          </div>
+          <p id="peer-summary" class="muted" role="status"></p>
+          <p id="peer-coverage" class="local-note"></p>
+          <div id="peer-list" class="peer-grid"></div>
+          <div id="peer-pagination" class="pagination">
+            <button id="peer-prev" class="secondary" type="button">
+              上一页</button
+            ><span id="peer-page" class="muted"></span
+            ><button id="peer-next" class="secondary" type="button">
+              下一页
+            </button>
+          </div>
+        </section>
+        <section id="view-progress" class="view" hidden>
+          <div class="section-heading"><h2>需求进度</h2></div>
+          <p id="workspace-note" class="muted"></p>
+          <label for="progress-filter">按完成情况查看</label
+          ><select id="progress-filter">
+            <option value="">全部需求</option>
+            <option>已验收</option>
+            <option>部分完成</option>
+            <option>待实现</option>
+            <option>首版外</option>
+          </select>
+          <div id="capabilities" class="entry-grid"></div>
+        </section>
+        <section id="view-annual" class="view" hidden>
+          <div class="section-heading"><h2>年度总览</h2></div>
+          <section id="annual-state" class="card"></section>
+        </section>
+        <section id="view-quote" class="view" hidden>
+          <div class="section-heading">
+            <div><h2>三平台报价</h2></div>
+          </div>
+          <p id="quote-note" class="muted"></p>
+          <label for="quote-filter">报价平台</label
+          ><select id="quote-filter">
+            <option value="all">全部平台</option>
+            <option value="bilibili">B 站</option>
+            <option value="douyin">抖音</option>
+            <option value="xiaohongshu">小红书</option>
+          </select>
+          <div id="quote-table"></div>
+          <br />
+          <div class="two-column">
+            <form id="quote-form" class="card" autocomplete="off">
+              <label for="quote-tier">已记录的平台报价</label
+              ><select id="quote-tier">
+                <option value="">选择档位或手动填写</option></select
+              ><label for="quote-platform">合作平台</label
+              ><select id="quote-platform">
+                <option>B 站</option>
+                <option>抖音</option>
+                <option>小红书</option>
+                <option>其他 / 私单</option></select
+              ><label for="quote-content">合作内容</label
+              ><input
+                id="quote-content"
+                maxlength="200"
+                placeholder="例如：一条视频，具体形式待沟通"
+              /><label for="quote-price">报价金额（元）</label
+              ><input
+                id="quote-price"
+                type="number"
+                inputmode="decimal"
+                min="0.01"
+                max="999999999"
+                step="0.01"
+                placeholder="填写本次报价"
+              /><label for="quote-tax">报价口径</label
+              ><select id="quote-tax">
+                <option value="unknown">税费口径待确认</option>
+                <option value="inclusive">含税</option>
+                <option value="exclusive">不含税，税费另议</option>
+              </select>
+              <div class="field-pair">
+                <div>
+                  <label for="quote-rebate">返点比例（可不填）</label
+                  ><input
+                    id="quote-rebate"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    placeholder="%"
+                  />
+                </div>
+                <div>
+                  <label for="quote-basis">返点计算基数</label
+                  ><select id="quote-basis">
+                    <option value="order">本次报价 / 下单价</option>
+                    <option value="custom">另填约定基数</option>
+                  </select>
+                </div>
+              </div>
+              <div id="custom-basis-wrap" hidden>
+                <label for="quote-custom">约定返点基数（元）</label
+                ><input
+                  id="quote-custom"
+                  type="number"
+                  inputmode="decimal"
+                  min="0.01"
+                  max="999999999"
+                  step="0.01"
+                  placeholder="填写约定金额"
+                />
+              </div>
+              <p class="muted">
+                正式返点按下单价 ×
+                比例计算，一单一次。另填基数仅供商务草拟，不改变正式规则；税费与平台费用另核。
+              </p>
+              <button type="submit">试算并生成回复</button>
+              <p id="quote-error" class="error" role="alert"></p>
+            </form>
+            <section class="card output">
+              <h3>本次试算</h3>
+              <div id="quote-result" class="muted">
+                填写左侧信息后查看金额和回复草稿。
+              </div>
+              <label for="quote-draft">回复草稿 · 可编辑</label
+              ><textarea
+                id="quote-draft"
+                rows="9"
+                placeholder="试算后生成，可按实际约定修改。"
+              ></textarea
+              ><button id="copy-quote" class="secondary" type="button">
+                复制回复
+              </button>
+              <p id="quote-copy-status" class="muted" role="status"></p>
+              <p class="local-note">
+                仅在当前页面试算，不同步平台价格、不发送消息，也不创建订单。锁定或离开页面后清空。
+              </p>
+            </section>
+          </div>
+        </section>
+        <section id="view-inquiry" class="view" hidden>
+          <div class="section-heading"><h2>询单与跟单</h2></div>
+          <section class="card">
+            <h3>已记录订单</h3>
+            <div class="field-pair">
+              <div>
+                <label for="order-platform">平台</label
+                ><select id="order-platform">
+                  <option value="all">全部平台</option>
+                  <option value="douyin">抖音</option>
+                  <option value="xiaohongshu">小红书</option>
+                  <option value="bilibili">B 站</option>
+                </select>
+              </div>
+              <div>
+                <label for="order-search">查找订单</label
+                ><input
+                  id="order-search"
+                  type="search"
+                  placeholder="输入订单尾号"
+                />
+              </div>
+            </div>
+            <p id="order-summary" class="muted"></p>
+            <div id="order-list"></div>
+          </section>
+          <br />
+          <section class="card">
+            <h3>私单 / 混合单登记草稿</h3>
+            <p class="muted">先整理收款拆分；复制后再交给执行助手正式登记。</p>
+            <form id="deal-form" autocomplete="off">
+              <div class="field-pair">
+                <div>
+                  <label for="deal-platform">平台</label
+                  ><select id="deal-platform">
+                    <option value="private">纯私单</option>
+                    <option value="douyin">抖音</option>
+                    <option value="xiaohongshu">小红书</option>
+                    <option value="bilibili">B 站</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="deal-type">收款方式</label
+                  ><select id="deal-type">
+                    <option value="private">纯私单直付</option>
+                    <option value="mixed">平台款 + 直付款</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="deal-platform-amount">平台下单额（元）</label
+                  ><input
+                    id="deal-platform-amount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputmode="decimal"
+                    placeholder="混合单填写"
+                  />
+                </div>
+                <div>
+                  <label for="deal-direct-amount">直付款（元）</label
+                  ><input
+                    id="deal-direct-amount"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    inputmode="decimal"
+                    placeholder="填写直付款"
+                  />
+                </div>
+                <div>
+                  <label for="deal-date">约定回款日期（可不填）</label
+                  ><input id="deal-date" type="date" />
+                </div>
+                <div>
+                  <label for="deal-rebate">返点比例（可不填）</label
+                  ><input
+                    id="deal-rebate"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    inputmode="decimal"
+                    placeholder="留空跳过；0 表示无返点"
+                  />
+                </div>
+              </div>
+              <p class="muted">
+                金额按本单约定的含税收款额整理。混合单只按平台下单额算一次返点；纯私单按直付款算，留空跳过。
+              </p>
+              <button type="submit">生成登记草稿</button>
+              <p id="deal-error" class="error" role="alert"></p>
+            </form>
+            <label for="deal-draft">登记草稿 · 可编辑</label
+            ><textarea id="deal-draft" rows="6"></textarea
+            ><button id="copy-deal" class="secondary" type="button">
+              复制登记草稿
+            </button>
+            <p id="deal-copy-status" class="muted" role="status"></p>
+            <p class="local-note">
+              仅当前页面草稿，未入账、不写入后台；锁定后清空。跨平台订单分别登记，历史混合单的直付款不在自动回补范围。
+            </p>
+          </section>
+          <br />
+          <div class="two-column">
+            <section class="card">
+              <h3>整理一份询单摘要</h3>
+              <p class="muted">
+                把沟通要点放在一起，复制后交给对接方或执行助手。
+              </p>
+              <label for="inquiry-notes">需求与约定</label
+              ><textarea
+                id="inquiry-notes"
+                rows="10"
+                placeholder="品牌 / 产品：&#10;平台与内容形式：&#10;预算与税费口径：&#10;返点比例与基数：&#10;交付时间 / 修改约定：&#10;付款方式与时间：&#10;待确认事项："
+              ></textarea
+              ><button id="copy-inquiry" type="button">复制询单摘要</button>
+              <p id="inquiry-copy-status" class="muted" role="status"></p>
+              <p class="local-note">
+                临时整理，不保存为商单，不代发消息。锁定后清空。
+              </p>
+            </section>
+            <section class="card">
+              <h3>业务流程与接入进度</h3>
+              <div id="workflow"></div>
+            </section>
+          </div>
+        </section>
+        <section id="view-invoice" class="view" hidden>
+          <div class="section-heading"><h2>AI 开票</h2></div>
+          <section class="card">
+            <h3>开票统计</h3>
+            <div id="invoice-state"></div>
+          </section>
+          <br />
+          <div class="two-column">
+            <section class="card">
+              <h3>准备开票指令</h3>
+              <p class="muted">
+                填写购方、金额、税费口径、项目和交付要求。红冲请指定原票，重开需明确说明。
+              </p>
+              <label for="invoice-notes">指令草稿</label
+              ><textarea
+                id="invoice-notes"
+                rows="10"
+                placeholder="购方名称与税号：&#10;含税 / 不含税金额：&#10;发票类型、项目与税率：&#10;结算单或合同依据：&#10;备注与交付要求："
+              ></textarea
+              ><button id="copy-invoice" type="button">复制开票指令</button>
+              <p id="invoice-copy-status" class="muted" role="status"></p>
+              <p class="local-note">
+                此处只整理指令，复制不代表提交税局或开票成功；身份验证由本人完成。
+              </p>
+            </section>
+          </div>
+        </section>
+        <section id="view-payment" class="view" hidden>
+          <div class="section-heading"><h2>结算与回款</h2></div>
+          <div class="total-card">
+            <span id="total-title">明确未付款合计</span>
+            <p id="total" class="total"></p>
+            <p class="total-note">计入平台标为「未支付」「待付款」的款项</p>
+          </div>
+          <p id="summary" class="muted"></p>
+          <ul id="rows"></ul>
+          <section class="card">
+            <h3>结算与提现台账</h3>
+            <div id="settlement-state"></div>
+            <div id="reconciliation-state"></div>
+          </section>
+          <p class="local-note">
+            以各笔平台原文和核实时间为准。开票、交票或审批通过不等于到账。
+          </p>
+        </section>
+      </section>
+    </main>
+  </body>
 </html>
