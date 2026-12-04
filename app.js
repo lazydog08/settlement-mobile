@@ -75,7 +75,8 @@
     $('quote-filter').value = 'all';
     $('custom-basis-wrap').hidden = true;
     $('lock-button').hidden = true;
-    showView('home');
+    showView('home', { focus: false });
+    $('quote-custom').disabled = true;
     $('rows').replaceChildren();
     $('total').textContent = '';
     $('summary').textContent = '';
@@ -199,36 +200,88 @@
     $('data-panel').hidden = false;
     $('lock-button').hidden = false;
     const tab = new URLSearchParams(location.search).get('tab');
-    showView(tab === 'peers' ? 'peers' : 'home');
-    $('lock-button').focus();
+    showView(viewNames.includes(tab) ? tab : 'home', { history: 'replace' });
   }
-  function showView(name) {
-    if (
-      ![
-        'home',
-        'quote',
-        'peers',
-        'inquiry',
-        'invoice',
-        'payment',
-        'annual',
-        'progress',
-      ].includes(name)
-    )
-      return;
+  const viewNames = [
+    'home',
+    'quote',
+    'peers',
+    'inquiry',
+    'invoice',
+    'payment',
+    'annual',
+    'progress',
+  ];
+  function closeMenu() {
+    $('menu-toggle').setAttribute('aria-expanded', 'false');
+    $('navigation').classList.remove('is-open');
+  }
+  function showView(name, options = {}) {
+    if (!viewNames.includes(name)) return;
+    closeMenu();
     document
       .querySelectorAll('.view')
       .forEach((el) => (el.hidden = el.id !== 'view-' + name));
     document.querySelectorAll('#navigation button').forEach((el) => {
-      if (el.dataset.view === name) el.setAttribute('aria-current', 'page');
-      else el.removeAttribute('aria-current');
+      if (el.dataset.view === name) {
+        el.setAttribute('aria-current', 'page');
+        $('current-view').textContent = el.textContent.trim();
+      } else el.removeAttribute('aria-current');
     });
+    if (options.history) {
+      const url = new URL(location.href);
+      if (name === 'home') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', name);
+      if (url.href !== location.href) {
+        history[options.history === 'replace' ? 'replaceState' : 'pushState'](
+          null,
+          '',
+          url
+        );
+      }
+    }
+    if (options.focus !== false && !$('data-panel').hidden) {
+      const heading = $('view-' + name).querySelector('h2');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }
+  $('menu-toggle').addEventListener('click', () => {
+    const open = $('menu-toggle').getAttribute('aria-expanded') !== 'true';
+    $('menu-toggle').setAttribute('aria-expanded', String(open));
+    $('navigation').classList.toggle('is-open', open);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Escape' &&
+      $('menu-toggle').getAttribute('aria-expanded') === 'true'
+    ) {
+      closeMenu();
+      $('menu-toggle').focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.local-navigation')) closeMenu();
+  });
   document
     .querySelectorAll('[data-view]')
     .forEach((el) =>
-      el.addEventListener('click', () => showView(el.dataset.view))
+      el.addEventListener('click', () =>
+        showView(el.dataset.view, { history: 'push' })
+      )
     );
+  window.addEventListener('popstate', () => {
+    if ($('data-panel').hidden) return;
+    const tab = new URLSearchParams(location.search).get('tab');
+    showView(viewNames.includes(tab) ? tab : 'home');
+  });
+  function revealResult(id) {
+    const result = $(id);
+    result.tabIndex = -1;
+    result.focus({ preventScroll: true });
+    result.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
   function records(value) {
     return Array.isArray(value) ? value : [];
   }
@@ -297,9 +350,9 @@
       card.append(
         element(
           'p',
-          'muted',
+          'quote-current',
           amount
-            ? '当期 ' + money(q.amount_cents) + ' · 次月 ' + money(q.next_cents)
+            ? money(q.amount_cents)
             : percent
               ? '当期比例 ' +
                 (q.percent == null ? '未设置' : q.percent + '%') +
@@ -309,6 +362,10 @@
                 (q.platform_status ? label(q.platform_status) : '未设置')
         )
       );
+      if (amount)
+        card.append(
+          element('p', 'detail', '当期报价 · 次月 ' + money(q.next_cents))
+        );
       card.append(
         element(
           'p',
@@ -518,6 +575,7 @@
     ['报价类型', '价格 / 状态', '观察日期'].forEach((value) =>
       hr.append(element('th', '', value))
     );
+    hr.querySelectorAll('th').forEach((cell) => (cell.scope = 'col'));
     head.append(hr);
     table.append(head);
     const body = document.createElement('tbody');
@@ -529,7 +587,7 @@
           'td',
           'peer-price-value',
           Number.isSafeInteger(price.amount_cents)
-            ? money(price.amount_cents) + ' 元'
+            ? money(price.amount_cents)
             : peerState(price.state)
         ),
         element(
@@ -568,10 +626,7 @@
       );
     const pageCount = Math.max(1, Math.ceil(rows.length / PEER_PAGE_SIZE));
     peerPage = Math.max(0, Math.min(peerPage, pageCount - 1));
-    $('peer-summary').textContent =
-      '匹配 ' +
-      rows.length +
-      ' 个账号 · 昵称支持关键词，平台 ID 按完整值匹配。';
+    $('peer-summary').textContent = '匹配 ' + rows.length + ' 个账号';
     $('peer-coverage').replaceChildren();
     for (const platform of visible)
       $('peer-coverage').append(
@@ -685,6 +740,8 @@
         )
       );
     $('peer-page').textContent = peerPage + 1 + ' / ' + pageCount + ' 页';
+    $('peer-summary').textContent +=
+      ' · 第 ' + (peerPage + 1) + ' / ' + pageCount + ' 页';
     $('peer-prev').disabled = peerPage === 0;
     $('peer-next').disabled = peerPage >= pageCount - 1;
   }
@@ -700,11 +757,13 @@
     if (peerPage > 0) {
       peerPage--;
       renderPeers();
+      revealResult('peer-summary');
     }
   });
   $('peer-next').addEventListener('click', () => {
     peerPage++;
     renderPeers();
+    revealResult('peer-summary');
   });
 
   function renderWorkspace(data) {
@@ -763,8 +822,10 @@
         '当前付款快照中标为未支付 / 待付款的款项'
       )
     );
+    const walletDetails = element('details', 'wallet-details', '');
+    walletDetails.append(element('summary', '', '上次钱包记录'));
     for (const w of wallets)
-      $('home-money').append(
+      walletDetails.append(
         metric(
           platformName(w.platform) + ' · 上次钱包记录',
           money(w.amount_cents),
@@ -777,9 +838,10 @@
         )
       );
     if (!wallets.length)
-      $('home-money').append(
+      walletDetails.append(
         metric('可结算金额', '待核实', '当前快照未提供可结算余额，不按零元处理')
       );
+    $('home-money').append(walletDetails);
     $('workflow').replaceChildren();
     info(
       $('workflow'),
@@ -952,10 +1014,15 @@
     $('quote-draft').value = '';
     $('quote-result').textContent = '已载入记录报价；请核对税费和返点后试算。';
   });
-  $('quote-basis').addEventListener(
-    'change',
-    () => ($('custom-basis-wrap').hidden = $('quote-basis').value !== 'custom')
-  );
+  function syncCustomBasis() {
+    const custom = $('quote-basis').value === 'custom';
+    $('custom-basis-wrap').hidden = !custom;
+    $('quote-custom').disabled =
+      !custom || $('quote-rebate').value.trim() === '';
+  }
+  $('quote-basis').addEventListener('change', syncCustomBasis);
+  $('quote-rebate').addEventListener('input', syncCustomBasis);
+  $('quote-rebate').addEventListener('change', syncCustomBasis);
   function cents(id) {
     const value = $(id).value.trim();
     if (!/^\d+(?:\.\d{1,2})?$/.test(value))
@@ -1043,6 +1110,7 @@
             money(rebate) +
             '。') +
         '具体交付时间、修改范围及付款安排，我们再一起确认。';
+      revealResult('quote-result');
     } catch (error) {
       $('quote-error').textContent = error.message;
     }
@@ -1124,6 +1192,7 @@
             money(rebate) +
             '，本单仅计一次') +
         '\n请核对合同与实际约定后正式登记；到账尚未确认。';
+      revealResult('deal-draft');
     } catch (error) {
       $('deal-error').textContent = error.message;
     }
